@@ -165,18 +165,19 @@ footer .lic { flex-basis: 100%; line-height: 1.6; }
 footer { border-top: 1px solid var(--rule); padding: 18px 0 30px; font-family: var(--mono); font-size: 12px; color: var(--mud); display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 
 .hero-one { margin: 0; }
-.hero-one img { width: 100%; height: auto; display: block; background: var(--mud-soft); }
+.hero-one img { width: 100%; height: auto; max-height: 86vh; object-fit: cover; display: block; background: var(--mud-soft); }
 .zz { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: start; margin: 64px 0; }
 .zz figure { margin: 0; position: sticky; top: 24px; display: grid; gap: 8px; }
 .zz.r figure { order: 2; }
 .zz img, .zgrid img { width: 100%; height: auto; display: block; background: var(--mud-soft); }
 .zz figcaption, .zgrid figcaption { font-family: var(--mono); font-size: 12px; line-height: 1.45; opacity: 0.75; }
 .zz .prose { font-size: 17px; }
-.zgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 64px 0; }
+.zgrid { display: grid; grid-template-columns: repeat(var(--n, 4), 1fr); align-items: start; gap: 12px; margin: 64px 0; }
 .zgrid figure { margin: 0; }
-.zgrid figcaption { grid-column: 1 / -1; }
+.zgrid .gcap { grid-column: 1 / -1; }
+.zz.solo { grid-template-columns: 1fr; }
 @media (max-width: 760px) {
-  .zz { display: block; margin: 40px 0; } .zz::after { content: ""; display: block; clear: both; } .zz figure { position: static; float: left; width: 48%; margin: 4px 14px 8px 0; } .zz.r figure { float: right; margin: 4px 0 8px 14px; } .zz figcaption { font-size: 10px; } .zz .prose { font-size: 16px; } .zgrid { grid-template-columns: 1fr 1fr; margin: 40px 0; }
+  .zz { display: block; margin: 40px 0; } .zz::after { content: ""; display: block; clear: both; } .zz figure { position: static; float: left; width: 48%; margin: 4px 14px 8px 0; } .zz.r figure { float: right; margin: 4px 0 8px 14px; } .zz figcaption { font-size: 10px; } .zz .prose { font-size: 16px; } .zgrid { grid-template-columns: repeat(min(var(--n, 4), 2), 1fr); margin: 40px 0; }
   .entry, .phead, .pbody, .page { grid-template-columns: 1fr; gap: 12px; }
   .entry .meta { position: static; }
   .entry.m .shot, .entry.s .shot { width: 100%; }
@@ -287,7 +288,7 @@ const PROJECTS = [
     },
     images: [
       ["devolucion-fila", { es: "Réplicas de barro crudo en fila junto a uno de los caracoles vivos, en el cauce del Guadalmedina.", en: "Unfired clay replicas in a row beside one of the living snails, in the bed of the Guadalmedina." }],
-      ["devolucion-colocacion-1", { es: "Colocación de las réplicas.", en: "Placing the replicas." }],
+      ["devolucion-colocacion-1", null],
       ["devolucion-colocacion-2", null],
       ["devolucion-colocacion-3", null],
       ["devolucion-colocacion-4", null],
@@ -886,6 +887,12 @@ function pageHome() {
 
 
 function pageProject(p) {
+  if (!p._norm) {
+    const yts = p.images.filter(x => x[0].startsWith("yt:")).map(x => [x[1] || T(p.title), x[0].slice(3)]);
+    p.images = p.images.filter(x => !x[0].startsWith("yt:"));
+    if (yts.length) p.videos = [...yts, ...(p.videos || [])];
+    p._norm = true;
+  }
   menu("proyectos");
   const i = PROJECTS.indexOf(p), nx = PROJECTS[(i + 1) % PROJECTS.length];
   const quote = p.quote ? `<blockquote class="quote">${p.quote[lang][0]}<cite>${p.quote[lang][1]}</cite></blockquote>` : "";
@@ -896,27 +903,45 @@ function pageProject(p) {
   const field = p.field ? `<div class="box"><h2>${UI[lang].fieldbook}</h2><ul class="field">${p.field[lang].map(([k, v]) => `<li><b>${k}</b><span>${v}</span></li>`).join("")}</ul></div>` : "";
   const links = p.links ? `<div class="box"><h2>${UI[lang].videos}</h2><ul class="field">${p.links.map(([n, u]) => `<li><a href="${u}" target="_blank" rel="noopener">${n}</a></li>`).join("")}</ul></div>` : "";
   const cat = p.catalog ? `<div class="box"><h2>${UI[lang].catalog}</h2><span class="soft">${UI[lang].catalogSoon}</span></div>` : "";
-  if (p.blocks) {
+  {
+    const imgs = p.images.map(x => x[0]);
+    const hero = p.hero || imgs[0];
+    let pb = p.blocks;
+    if (!pb) {
+      const rest = imgs.filter(k => k !== hero), n = p.text[lang].length, k = Math.max(1, Math.min(n, rest.length));
+      const zz = [];
+      for (let b = 0; b < k; b++) {
+        const from = Math.round(b * n / k), to = Math.round((b + 1) * n / k);
+        zz.push({ img: rest[b], text: [...Array(to - from).keys()].map(x => x + from) });
+      }
+      const left = rest.slice(k), grids = [];
+      for (let g = 0; g < left.length; g += 4) grids.push({ grid: left.slice(g, g + 4) });
+      pb = [];
+      zz.forEach((b, i) => { pb.push(b); if (grids.length && i < zz.length - 1) pb.push(grids.shift()); });
+      pb.push(...grids);
+      if (!rest.length) pb = [{ text: [...Array(n).keys()] }];
+    }
     const capOf = k => { const e = p.images.find(x => x[0] === k); return e && e[1] ? T(e[1]) : ""; };
     const fig = k => `<figure>${img(k, capOf(k) || T(p.title))}${capOf(k) ? `<figcaption>${capOf(k)}</figcaption>` : ""}</figure>`;
     let side = 0;
-    const blocks = p.blocks.map(b => b.grid
-      ? `<div class="zgrid">${b.grid.map(k => `<figure>${img(k, capOf(k) || T(p.title))}</figure>`).join("")}${b.cap ? `<figcaption>${T(b.cap)}</figcaption>` : ""}</div>`
+    const blocks = pb.map(b => b.grid
+      ? `<div class="zgrid" style="--n:${b.grid.length}">${b.grid.map(k => `<figure>${img(k, capOf(k) || T(p.title), true, "(max-width: 760px) 50vw, 25vw")}${capOf(k) ? `<figcaption>${capOf(k)}</figcaption>` : ""}</figure>`).join("")}${b.cap ? `<figcaption class="gcap">${T(b.cap)}</figcaption>` : ""}</div>`
+      : !b.img ? `<section class="zz solo"><div class="prose">${b.text.map(n => `<p>${p.text[lang][n]}</p>`).join("")}</div></section>`
       : `<section class="zz${side++ % 2 ? " r" : ""}">${fig(b.img)}<div class="prose">${b.text.map(n => `<p>${p.text[lang][n]}</p>`).join("")}</div></section>`).join("");
     view.innerHTML = `
     <div class="phead">
       <h1>${T(p.title)}</h1>
       <div class="ficha">${p.ficha[lang].map(l => `<span>${l}</span>`).join("")}</div>
     </div>
-    <figure class="hero-one">${img(p.hero, T(p.title), false, "100vw")}</figure>
+    <figure class="hero-one">${img(hero, capOf(hero) || T(p.title), false, "100vw")}</figure>
     ${blocks}
     <div class="pbody">
       <div class="side">${quote}${field}${loop}${links}${relBox}${cat}</div>
       <div>${vids}</div>
     </div>
     <div class="next"><a href="#${nx.id}">${UI[lang].nextProject}: ${T(nx.title)}</a></div>`;
-  } else
-  view.innerHTML = `
+  }
+  if (false) view.innerHTML = `
     <div class="phead">
       <h1>${T(p.title)}</h1>
       <div class="ficha">${p.ficha[lang].map(l => `<span>${l}</span>`).join("")}</div>
