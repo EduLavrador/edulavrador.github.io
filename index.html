@@ -176,7 +176,7 @@ footer { border-top: 1px solid var(--rule); padding: 18px 0 30px; font-family: v
 .zgrid figure { margin: 0; }
 .zgrid figcaption { grid-column: 1 / -1; }
 @media (max-width: 760px) {
-  .zz { grid-template-columns: 1fr; gap: 16px; margin: 40px 0; } .zz.r figure { order: 0; } .zz figure { position: static; } .zgrid { grid-template-columns: 1fr 1fr; margin: 40px 0; }
+  .zz { display: block; margin: 40px 0; } .zz::after { content: ""; display: block; clear: both; } .zz figure { position: static; float: left; width: 48%; margin: 4px 14px 8px 0; } .zz.r figure { float: right; margin: 4px 0 8px 14px; } .zz figcaption { font-size: 10px; } .zz .prose { font-size: 16px; } .zgrid { grid-template-columns: 1fr 1fr; margin: 40px 0; }
   .entry, .phead, .pbody, .page { grid-template-columns: 1fr; gap: 12px; }
   .entry .meta { position: static; }
   .entry.m .shot, .entry.s .shot { width: 100%; }
