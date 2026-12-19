@@ -164,7 +164,19 @@ img { max-width: 100%; display: block; }
 footer .lic { flex-basis: 100%; line-height: 1.6; }
 footer { border-top: 1px solid var(--rule); padding: 18px 0 30px; font-family: var(--mono); font-size: 12px; color: var(--mud); display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 
+.hero-one { margin: 0; }
+.hero-one img { width: 100%; height: auto; display: block; background: var(--mud-soft); }
+.zz { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: start; margin: 64px 0; }
+.zz figure { margin: 0; position: sticky; top: 24px; display: grid; gap: 8px; }
+.zz.r figure { order: 2; }
+.zz img, .zgrid img { width: 100%; height: auto; display: block; background: var(--mud-soft); }
+.zz figcaption, .zgrid figcaption { font-family: var(--mono); font-size: 12px; line-height: 1.45; opacity: 0.75; }
+.zz .prose { font-size: 17px; }
+.zgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 64px 0; }
+.zgrid figure { margin: 0; }
+.zgrid figcaption { grid-column: 1 / -1; }
 @media (max-width: 760px) {
+  .zz { grid-template-columns: 1fr; gap: 16px; margin: 40px 0; } .zz.r figure { order: 0; } .zz figure { position: static; } .zgrid { grid-template-columns: 1fr 1fr; margin: 40px 0; }
   .entry, .phead, .pbody, .page { grid-template-columns: 1fr; gap: 12px; }
   .entry .meta { position: static; }
   .entry.m .shot, .entry.s .shot { width: 100%; }
@@ -283,6 +295,13 @@ const PROJECTS = [
       ["devolucion-limo", { es: "Réplicas disolviéndose en el limo.", en: "Replicas dissolving in the silt." }],
       ["devolucion-video", { es: "Fotograma del vídeo.", en: "Video still." }],
       ["devolucion-portada", null]
+    ],
+    hero: "devolucion-portada",
+    blocks: [
+      { img: "devolucion-fila", text: [0, 1] },
+      { grid: ["devolucion-colocacion-1", "devolucion-colocacion-2", "devolucion-colocacion-3", "devolucion-colocacion-4"], cap: { es: "Colocación de las réplicas junto a uno de los caracoles vivos.", en: "Placing the replicas beside one of the living snails." } },
+      { img: "devolucion-empapadas", text: [2, 3] },
+      { img: "devolucion-limo", text: [4, 5, 6] }
     ],
     videos: [[{ es: "Devolución, vídeo 1", en: "Return, video 1" }, "V_0D42ceu_M"]],
     links: [["Vídeo 2", "https://drive.google.com/file/d/1-y6jkwLGwRroPhsntzyeU2v92qt2iYyM/view?usp=drive_link"]],
@@ -877,6 +896,26 @@ function pageProject(p) {
   const field = p.field ? `<div class="box"><h2>${UI[lang].fieldbook}</h2><ul class="field">${p.field[lang].map(([k, v]) => `<li><b>${k}</b><span>${v}</span></li>`).join("")}</ul></div>` : "";
   const links = p.links ? `<div class="box"><h2>${UI[lang].videos}</h2><ul class="field">${p.links.map(([n, u]) => `<li><a href="${u}" target="_blank" rel="noopener">${n}</a></li>`).join("")}</ul></div>` : "";
   const cat = p.catalog ? `<div class="box"><h2>${UI[lang].catalog}</h2><span class="soft">${UI[lang].catalogSoon}</span></div>` : "";
+  if (p.blocks) {
+    const capOf = k => { const e = p.images.find(x => x[0] === k); return e && e[1] ? T(e[1]) : ""; };
+    const fig = k => `<figure>${img(k, capOf(k) || T(p.title))}${capOf(k) ? `<figcaption>${capOf(k)}</figcaption>` : ""}</figure>`;
+    let side = 0;
+    const blocks = p.blocks.map(b => b.grid
+      ? `<div class="zgrid">${b.grid.map(k => `<figure>${img(k, capOf(k) || T(p.title))}</figure>`).join("")}${b.cap ? `<figcaption>${T(b.cap)}</figcaption>` : ""}</div>`
+      : `<section class="zz${side++ % 2 ? " r" : ""}">${fig(b.img)}<div class="prose">${b.text.map(n => `<p>${p.text[lang][n]}</p>`).join("")}</div></section>`).join("");
+    view.innerHTML = `
+    <div class="phead">
+      <h1>${T(p.title)}</h1>
+      <div class="ficha">${p.ficha[lang].map(l => `<span>${l}</span>`).join("")}</div>
+    </div>
+    <figure class="hero-one">${img(p.hero, T(p.title), false, "100vw")}</figure>
+    ${blocks}
+    <div class="pbody">
+      <div class="side">${quote}${field}${loop}${links}${relBox}${cat}</div>
+      <div>${vids}</div>
+    </div>
+    <div class="next"><a href="#${nx.id}">${UI[lang].nextProject}: ${T(nx.title)}</a></div>`;
+  } else
   view.innerHTML = `
     <div class="phead">
       <h1>${T(p.title)}</h1>
